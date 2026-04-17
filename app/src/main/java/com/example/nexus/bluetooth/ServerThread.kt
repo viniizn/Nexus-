@@ -2,7 +2,6 @@ package com.example.nexus.bluetooth
 
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothServerSocket
-import android.util.Log
 import com.example.nexus.MessageBus
 import com.example.nexus.util.Constants
 
@@ -11,7 +10,7 @@ class ServerThread(
     private val onClientConnected: (ConnectedThread) -> Unit
 ) : Thread() {
 
-    private val serverSocket =
+    private val serverSocket: BluetoothServerSocket =
         adapter.listenUsingRfcommWithServiceRecord("ChatBT", Constants.APP_UUID)
 
     private val clients = mutableListOf<ConnectedThread>()
@@ -19,11 +18,10 @@ class ServerThread(
     @Volatile private var running = true
 
     override fun run() {
-        try {
-            adapter.cancelDiscovery()
+        adapter.cancelDiscovery()
 
-            while (running) {
-
+        while (running && !isInterrupted) {
+            try {
                 val socket = serverSocket.accept()
 
                 lateinit var client: ConnectedThread
@@ -32,7 +30,6 @@ class ServerThread(
                     socket,
                     onMessage = { msg ->
                         MessageBus.send(msg)
-
                         broadcast(msg, client)
                     },
                     onError = {}
@@ -43,16 +40,16 @@ class ServerThread(
 
                 onClientConnected(client)
 
-                client.send("CONNECTED")
+            } catch (_: Exception) {
+                break
             }
-
-        } catch (e: Exception) {
-            Log.e("BT", "Server error: ${e.message}", e)
         }
     }
 
     private fun broadcast(msg: String, sender: ConnectedThread) {
-        clients.toList().forEach { client ->
+        val list = clients.toList()
+
+        list.forEach { client ->
             if (client != sender) {
                 try {
                     client.send(msg)

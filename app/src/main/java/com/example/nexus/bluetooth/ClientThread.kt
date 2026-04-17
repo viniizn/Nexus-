@@ -3,10 +3,8 @@ package com.example.nexus.bluetooth
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
-import android.util.Log
 import com.example.nexus.MessageBus
 import com.example.nexus.util.Constants
-import java.io.IOException
 
 class ClientThread(
     private val adapter: BluetoothAdapter?,
@@ -21,42 +19,32 @@ class ClientThread(
         try {
             adapter?.cancelDiscovery()
 
-            socket = device.createRfcommSocketToServiceRecord(Constants.APP_UUID)
+            var tmpSocket = device.createRfcommSocketToServiceRecord(Constants.APP_UUID)
 
-            connectWithRetry(socket!!)
+            try {
+                tmpSocket.connect()
+            } catch (e: Exception) {
+                val method = device.javaClass
+                    .getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
 
-            val conn = ConnectedThread(
+                tmpSocket = method.invoke(device, 1) as BluetoothSocket
+                tmpSocket.connect()
+            }
+
+            socket = tmpSocket
+
+            val connection = ConnectedThread(
                 socket!!,
-                onMessage = { msg ->
-                    MessageBus.send(msg)
-                },
+                onMessage = { msg -> MessageBus.send(msg) },
                 onError = { onError(it) }
             )
 
-            conn.start()
-            onConnected(conn)
+            connection.start()
+            onConnected(connection)
 
         } catch (e: Exception) {
-            Log.e("BT", "Client error: ${e.message}", e)
             onError(e)
-
             try { socket?.close() } catch (_: Exception) {}
         }
-    }
-
-    private fun connectWithRetry(socket: BluetoothSocket) {
-        var lastError: Exception? = null
-
-        repeat(2) {
-            try {
-                socket.connect()
-                return
-            } catch (e: Exception) {
-                lastError = e
-                sleep(400)
-            }
-        }
-
-        throw lastError ?: IOException("Connect failed")
     }
 }

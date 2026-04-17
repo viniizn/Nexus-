@@ -11,7 +11,7 @@ import com.example.nexus.bluetooth.*
 
 class MainActivity : AppCompatActivity() {
 
-    private var adapter: BluetoothAdapter? = null
+    private var btAdapter: BluetoothAdapter? = null
     private var connection: ConnectedThread? = null
     private var server: ServerThread? = null
 
@@ -45,14 +45,17 @@ class MainActivity : AppCompatActivity() {
             val text = editText.text.toString()
             if (text.isBlank()) return@setOnClickListener
 
+            if (connection == null) {
+                Toast.makeText(this, "Sem conexão", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
             connection?.send(text)
             addLocalMessage(text)
-
             editText.text.clear()
         }
     }
 
-    //CENTRAL DE MENSAGENS (SINCRONIZA OS DOIS CELULARES)
     private fun initMessageBus() {
         MessageBus.setListener { msg ->
             runOnUiThread {
@@ -69,25 +72,21 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupBluetooth() {
         val manager = getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
-        adapter = manager.adapter
+        btAdapter = manager.adapter
     }
 
     private fun startServer() {
-        val bt = adapter ?: return
+        val bt = btAdapter ?: return
 
         bt.cancelDiscovery()
 
         server = ServerThread(
             bt,
             onClientConnected = { conn ->
-
                 connection = conn
-
                 runOnUiThread {
                     Toast.makeText(this, "Cliente conectado", Toast.LENGTH_SHORT).show()
                 }
-
-                conn.send("SERVER_READY")
             }
         )
 
@@ -97,13 +96,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startClient() {
-        val bt = adapter ?: return
-        val device = bt.bondedDevices.firstOrNull()
+        val bt = btAdapter ?: return
 
-        if (device == null) {
+        val devices = bt.bondedDevices.toList()
+
+        if (devices.isEmpty()) {
             Toast.makeText(this, "Nenhum dispositivo pareado", Toast.LENGTH_SHORT).show()
             return
         }
+
+        val device = devices[0]
 
         bt.cancelDiscovery()
 
@@ -111,18 +113,14 @@ class MainActivity : AppCompatActivity() {
             bt,
             device,
             onConnected = { conn ->
-
                 connection = conn
-
                 runOnUiThread {
                     Toast.makeText(this, "Conectado!", Toast.LENGTH_SHORT).show()
                 }
-
-                conn.send("HELLO")
             },
             onError = {
                 runOnUiThread {
-                    Toast.makeText(this, "Erro: ${it.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Erro: ${it.message}", Toast.LENGTH_LONG).show()
                 }
             }
         ).start()

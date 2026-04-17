@@ -1,7 +1,6 @@
 package com.example.nexus.bluetooth
 
 import android.bluetooth.BluetoothSocket
-import android.util.Log
 import java.io.IOException
 
 class ConnectedThread(
@@ -20,30 +19,16 @@ class ConnectedThread(
 
         try {
             while (running && !isInterrupted) {
+                val bytes = input.read(buffer)
 
-                val bytes = try {
-                    input.read(buffer)
-                } catch (e: IOException) {
-                    throw e
-                }
+                if (bytes <= 0) continue
 
-                if (bytes == -1) {
-                    throw IOException("Stream closed")
-                }
-
-                if (bytes > 0) {
-                    val msg = String(buffer, 0, bytes)
-
-                    Log.d("BT", "RECV: $msg")
-
-                    onMessage(msg)
-                }
+                val msg = String(buffer, 0, bytes)
+                onMessage(msg)
             }
 
         } catch (e: Exception) {
-            Log.e("BT", "Read error: ${e.message}", e)
             onError(e)
-
         } finally {
             cancel()
         }
@@ -52,14 +37,9 @@ class ConnectedThread(
     fun send(msg: String) {
         try {
             if (!running) return
-
             output.write((msg + "\n").toByteArray())
             output.flush()
-
-            Log.d("BT", "SEND: $msg")
-
         } catch (e: Exception) {
-            Log.e("BT", "Send error: ${e.message}", e)
             onError(e)
             cancel()
         }
@@ -68,11 +48,6 @@ class ConnectedThread(
     fun cancel() {
         running = false
         interrupt()
-
-        try {
-            socket.close()
-        } catch (e: Exception) {
-            Log.e("BT", "Close error: ${e.message}")
-        }
+        try { socket.close() } catch (_: IOException) {}
     }
 }
