@@ -1,8 +1,6 @@
 package com.example.nexus.bluetooth
 
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothSocket
+import android.bluetooth.*
 import com.example.nexus.MessageBus
 import com.example.nexus.util.Constants
 
@@ -26,7 +24,6 @@ class ClientThread(
             } catch (e: Exception) {
                 val method = device.javaClass
                     .getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
-
                 tmpSocket = method.invoke(device, 1) as BluetoothSocket
                 tmpSocket.connect()
             }
@@ -35,7 +32,7 @@ class ClientThread(
 
             val connection = ConnectedThread(
                 socket!!,
-                onMessage = { msg -> MessageBus.send(msg) },
+                onMessage = { MessageBus.send(it) },
                 onError = { onError(it) }
             )
 
@@ -44,7 +41,9 @@ class ClientThread(
 
         } catch (e: Exception) {
             onError(e)
-            try { socket?.close() } catch (_: Exception) {}
+            try {
+                socket?.close()
+            } catch (_: Exception) {}
         }
     }
 }

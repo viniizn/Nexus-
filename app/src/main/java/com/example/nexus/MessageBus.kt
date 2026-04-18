@@ -1,7 +1,6 @@
 package com.example.nexus
 
 object MessageBus {
-
     private var listener: ((String) -> Unit)? = null
 
     fun setListener(l: (String) -> Unit) {
@@ -11,4 +10,6 @@ object MessageBus {
     fun send(msg: String) {
         listener?.invoke(msg)
     }
+
+
 }

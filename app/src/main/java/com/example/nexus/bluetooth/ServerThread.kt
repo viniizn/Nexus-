@@ -1,7 +1,6 @@
 package com.example.nexus.bluetooth
 
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothServerSocket
+import android.bluetooth.*
 import com.example.nexus.MessageBus
 import com.example.nexus.util.Constants
 
@@ -15,7 +14,8 @@ class ServerThread(
 
     private val clients = mutableListOf<ConnectedThread>()
 
-    @Volatile private var running = true
+    @Volatile
+    private var running = true
 
     override fun run() {
         adapter.cancelDiscovery()
@@ -37,7 +37,6 @@ class ServerThread(
 
                 client.start()
                 clients.add(client)
-
                 onClientConnected(client)
 
             } catch (_: Exception) {
@@ -65,7 +64,9 @@ class ServerThread(
         running = false
         interrupt()
 
-        try { serverSocket.close() } catch (_: Exception) {}
+        try {
+            serverSocket.close()
+        } catch (_: Exception) {}
 
         clients.forEach { it.cancel() }
         clients.clear()

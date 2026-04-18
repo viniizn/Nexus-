@@ -1,7 +1,7 @@
 package com.example.nexus.bluetooth
 
 import android.bluetooth.BluetoothSocket
-import java.io.IOException
+import java.io.*
 
 class ConnectedThread(
     private val socket: BluetoothSocket,
@@ -9,24 +9,18 @@ class ConnectedThread(
     private val onError: (Exception) -> Unit
 ) : Thread() {
 
-    private val input = socket.inputStream
-    private val output = socket.outputStream
+    private val reader = BufferedReader(InputStreamReader(socket.inputStream))
+    private val writer = BufferedWriter(OutputStreamWriter(socket.outputStream))
 
-    @Volatile private var running = true
+    @Volatile
+    private var running = true
 
     override fun run() {
-        val buffer = ByteArray(1024)
-
         try {
             while (running && !isInterrupted) {
-                val bytes = input.read(buffer)
-
-                if (bytes <= 0) continue
-
-                val msg = String(buffer, 0, bytes)
+                val msg = reader.readLine() ?: break
                 onMessage(msg)
             }
-
         } catch (e: Exception) {
             onError(e)
         } finally {
@@ -37,8 +31,9 @@ class ConnectedThread(
     fun send(msg: String) {
         try {
             if (!running) return
-            output.write((msg + "\n").toByteArray())
-            output.flush()
+            writer.write(msg)
+            writer.newLine()
+            writer.flush()
         } catch (e: Exception) {
             onError(e)
             cancel()
@@ -48,6 +43,8 @@ class ConnectedThread(
     fun cancel() {
         running = false
         interrupt()
-        try { socket.close() } catch (_: IOException) {}
+        try {
+            socket.close()
+        } catch (_: IOException) {}
     }
 }

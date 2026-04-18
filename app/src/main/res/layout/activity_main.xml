@@ -2,52 +2,81 @@
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="8dp">
+    android:background="#0F172A">
 
-    <Button
-        android:id="@+id/btnHost"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="HOST"/>
-
-    <Button
-        android:id="@+id/btnClient"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="CLIENT"/>
-
+    <!-- HEADER (nome do chat) -->
     <TextView
         android:id="@+id/tvDeviceName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Dispositivo"
+        android:text="Chat Geral"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
         android:textStyle="bold"
-        android:textSize="18sp"
-        android:padding="8dp"/>
+        android:padding="16dp"
+        android:background="#1E293B"/>
 
+    <!-- BOTÕES -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <Button
+            android:id="@+id/btnHost"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="HOST"
+            android:backgroundTint="#3B82F6"
+            android:textColor="#FFFFFF"/>
+
+        <Button
+            android:id="@+id/btnClient"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="CLIENT"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="#10B981"
+            android:textColor="#FFFFFF"/>
+    </LinearLayout>
+
+    <!-- CHAT -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerChat"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"/>
+        android:layout_weight="1"
+        android:padding="8dp"
+        android:clipToPadding="false"/>
 
+    <!-- INPUT -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:padding="8dp"
+        android:background="#1E293B">
 
         <EditText
             android:id="@+id/editMessage"
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="wrap_content"
-            android:hint="Mensagem"/>
+            android:hint="Mensagem..."
+            android:textColor="#FFFFFF"
+            android:textColorHint="#94A3B8"
+            android:background="@android:color/transparent"/>
 
         <Button
             android:id="@+id/btnSend"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Enviar"/>
+            android:text="Enviar"
+            android:backgroundTint="#3B82F6"
+            android:textColor="#FFFFFF"/>
     </LinearLayout>
 
 </LinearLayout>

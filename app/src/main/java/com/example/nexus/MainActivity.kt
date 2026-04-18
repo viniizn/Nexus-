@@ -1,9 +1,7 @@
 package com.example.nexus
 
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothManager
-import android.os.Build
-import android.os.Bundle
+import android.bluetooth.*
+import android.os.*
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -18,6 +16,9 @@ class MainActivity : AppCompatActivity() {
     private val messages = mutableListOf<Message>()
     private lateinit var chatAdapter: ChatAdapter
 
+    // 👉 nome do usuário local (pode melhorar depois)
+    private val myName = Build.MODEL
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -29,10 +30,7 @@ class MainActivity : AppCompatActivity() {
         val btnClient = findViewById<Button>(R.id.btnClient)
         val btnSend = findViewById<Button>(R.id.btnSend)
         val editText = findViewById<EditText>(R.id.editMessage)
-        val tvName = findViewById<TextView>(R.id.tvDeviceName)
         val recycler = findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recyclerChat)
-
-        tvName.text = Build.MODEL
 
         chatAdapter = ChatAdapter(messages)
         recycler.layoutManager = LinearLayoutManager(this)
@@ -50,24 +48,44 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            connection?.send(text)
+            //aqui envia pra "Outro" user
+            connection?.send("${btAdapter?.name ?: Build.MODEL}|$text")
+
+            // 👉 adiciona local
             addLocalMessage(text)
+
             editText.text.clear()
         }
     }
 
     private fun initMessageBus() {
-        MessageBus.setListener { msg ->
+        MessageBus.setListener { raw ->
             runOnUiThread {
-                messages.add(Message(msg, false))
-                chatAdapter.notifyItemInserted(messages.size - 1)
+
+                val parts = raw.split("|")
+
+                val name = parts.getOrNull(0) ?: "Unknown"
+                val text = parts.getOrNull(1) ?: raw
+
+                chatAdapter.addMessage(
+                    Message(
+                        userName = name,
+                        text = text,
+                        isMe = false
+                    )
+                )
             }
         }
     }
 
     private fun addLocalMessage(text: String) {
-        messages.add(Message(text, true))
-        chatAdapter.notifyItemInserted(messages.size - 1)
+        chatAdapter.addMessage(
+            Message(
+                userName = myName,
+                text = text,
+                isMe = true
+            )
+        )
     }
 
     private fun setupBluetooth() {
@@ -78,26 +96,19 @@ class MainActivity : AppCompatActivity() {
     private fun startServer() {
         val bt = btAdapter ?: return
 
-        bt.cancelDiscovery()
-
-        server = ServerThread(
-            bt,
-            onClientConnected = { conn ->
-                connection = conn
-                runOnUiThread {
-                    Toast.makeText(this, "Cliente conectado", Toast.LENGTH_SHORT).show()
-                }
+        server = ServerThread(bt) { conn ->
+            connection = conn
+            runOnUiThread {
+                Toast.makeText(this, "Cliente conectado", Toast.LENGTH_SHORT).show()
             }
-        )
+        }
 
         server?.start()
-
         Toast.makeText(this, "Servidor iniciado", Toast.LENGTH_SHORT).show()
     }
 
     private fun startClient() {
         val bt = btAdapter ?: return
-
         val devices = bt.bondedDevices.toList()
 
         if (devices.isEmpty()) {
@@ -107,15 +118,13 @@ class MainActivity : AppCompatActivity() {
 
         val device = devices[0]
 
-        bt.cancelDiscovery()
-
         ClientThread(
             bt,
             device,
             onConnected = { conn ->
                 connection = conn
                 runOnUiThread {
-                    Toast.makeText(this, "Conectado!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Conectado a ${device.name}", Toast.LENGTH_SHORT).show()
                 }
             },
             onError = {

@@ -1,9 +1,7 @@
 package com.example.nexus
 
-import android.view.Gravity
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
+import android.view.*
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
@@ -11,12 +9,15 @@ class ChatAdapter(private val list: MutableList<Message>) :
     RecyclerView.Adapter<ChatAdapter.VH>() {
 
     class VH(view: View) : RecyclerView.ViewHolder(view) {
-        val text: TextView = view.findViewById(android.R.id.text1)
+        val text: TextView = view.findViewById(R.id.messageText)
+        val name: TextView = view.findViewById(R.id.userName)
+        val avatar: TextView = view.findViewById(R.id.avatar)
+        val container: LinearLayout = view.findViewById(R.id.container)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val view = LayoutInflater.from(parent.context)
-            .inflate(android.R.layout.simple_list_item_1, parent, false)
+            .inflate(R.layout.item_message, parent, false)
         return VH(view)
     }
 
@@ -24,9 +25,17 @@ class ChatAdapter(private val list: MutableList<Message>) :
         val msg = list[position]
 
         holder.text.text = msg.text
+        holder.name.text = msg.userName
+        holder.avatar.text =
+            msg.userName.firstOrNull()?.uppercase() ?: "?"
 
-        holder.text.gravity =
-            if (msg.isMe) Gravity.END else Gravity.START
+        if (msg.isMe) {
+            holder.container.gravity = Gravity.END
+            holder.text.setBackgroundResource(R.drawable.bg_message_me)
+        } else {
+            holder.container.gravity = Gravity.START
+            holder.text.setBackgroundResource(R.drawable.bg_message)
+        }
     }
 
     override fun getItemCount() = list.size
