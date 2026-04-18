@@ -16,7 +16,6 @@ class MainActivity : AppCompatActivity() {
     private val messages = mutableListOf<Message>()
     private lateinit var chatAdapter: ChatAdapter
 
-    // 👉 nome do usuário local (pode melhorar depois)
     private val myName = Build.MODEL
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,7 +50,7 @@ class MainActivity : AppCompatActivity() {
             //aqui envia pra "Outro" user
             connection?.send("${btAdapter?.name ?: Build.MODEL}|$text")
 
-            // 👉 adiciona local
+            //adiciona local
             addLocalMessage(text)
 
             editText.text.clear()
