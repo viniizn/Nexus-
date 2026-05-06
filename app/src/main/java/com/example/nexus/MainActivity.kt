@@ -1,29 +1,34 @@
 package com.example.nexus
 
+import android.Manifest
 import android.bluetooth.*
+import android.content.pm.PackageManager
 import android.os.*
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.nexus.bluetooth.*
 
 class MainActivity : AppCompatActivity() {
 
     private var btAdapter: BluetoothAdapter? = null
-    private var connection: ConnectedThread? = null
     private var server: ServerThread? = null
+
+    private val connections = mutableListOf<ConnectedThread>()
 
     private val messages = mutableListOf<Message>()
     private lateinit var chatAdapter: ChatAdapter
 
-    private val myName = Build.MODEL
+    //ID FIXO DO USUÁRIO
+    private val myName = "${Build.MODEL}-${System.currentTimeMillis() % 1000}"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        requestPermissionsIfNeeded()
         setupBluetooth()
-        initMessageBus()
 
         val btnHost = findViewById<Button>(R.id.btnHost)
         val btnClient = findViewById<Button>(R.id.btnClient)
@@ -42,72 +47,94 @@ class MainActivity : AppCompatActivity() {
             val text = editText.text.toString()
             if (text.isBlank()) return@setOnClickListener
 
-            if (connection == null) {
-                Toast.makeText(this, "Sem conexão", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            //aqui envia pra "Outro" user
-            connection?.send("${btAdapter?.name ?: Build.MODEL}|$text")
-
-            //adiciona local
-            addLocalMessage(text)
-
+            sendMessage(text)
             editText.text.clear()
         }
     }
 
-    private fun initMessageBus() {
-        MessageBus.setListener { raw ->
-            runOnUiThread {
+    //PERMISSÕES
+    private fun requestPermissionsIfNeeded() {
 
-                val parts = raw.split("|")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 
-                val name = parts.getOrNull(0) ?: "Unknown"
-                val text = parts.getOrNull(1) ?: raw
+            val permissions = mutableListOf<String>()
 
-                chatAdapter.addMessage(
-                    Message(
-                        userName = name,
-                        text = text,
-                        isMe = false
-                    )
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                permissions.add(Manifest.permission.BLUETOOTH_CONNECT)
+            }
+
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                permissions.add(Manifest.permission.BLUETOOTH_SCAN)
+            }
+
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                permissions.add(Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+
+            if (permissions.isNotEmpty()) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    permissions.toTypedArray(),
+                    1
                 )
             }
         }
     }
 
-    private fun addLocalMessage(text: String) {
-        chatAdapter.addMessage(
-            Message(
-                userName = myName,
-                text = text,
-                isMe = true
-            )
-        )
-    }
-
+    //BLUETOOTH
     private fun setupBluetooth() {
         val manager = getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
         btAdapter = manager.adapter
+
+        if (btAdapter == null) {
+            Toast.makeText(this, "Bluetooth não suportado", Toast.LENGTH_LONG).show()
+            finish()
+        }
     }
 
+    //SERVER
     private fun startServer() {
         val bt = btAdapter ?: return
 
-        server = ServerThread(bt) { conn ->
-            connection = conn
-            runOnUiThread {
-                Toast.makeText(this, "Cliente conectado", Toast.LENGTH_SHORT).show()
-            }
+        if (!bt.isEnabled) {
+            Toast.makeText(this, "Ative o Bluetooth", Toast.LENGTH_SHORT).show()
+            return
         }
 
+        server = ServerThread(
+            bt,
+            onEvent = {
+                runOnUiThread {
+                    chatAdapter.addMessage(
+                        Message("SYSTEM", "Cliente conectado", false)
+                    )
+                }
+            },
+            onMessage = { raw ->
+                handleMessage(raw)
+            }
+        )
+
         server?.start()
+
         Toast.makeText(this, "Servidor iniciado", Toast.LENGTH_SHORT).show()
     }
 
+    // 🔵 CLIENT
     private fun startClient() {
         val bt = btAdapter ?: return
+
+        if (!bt.isEnabled) {
+            Toast.makeText(this, "Ative o Bluetooth", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val devices = bt.bondedDevices.toList()
 
         if (devices.isEmpty()) {
@@ -121,10 +148,21 @@ class MainActivity : AppCompatActivity() {
             bt,
             device,
             onConnected = { conn ->
-                connection = conn
+
+                connections.add(conn)
+
+                conn.send("JOIN;$myName")
+
                 runOnUiThread {
-                    Toast.makeText(this, "Conectado a ${device.name}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        this,
+                        "Conectado a ${device.name}",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
+            },
+            onMessage = { raw ->
+                handleMessage(raw)
             },
             onError = {
                 runOnUiThread {
@@ -134,9 +172,60 @@ class MainActivity : AppCompatActivity() {
         ).start()
     }
 
+    //ENVIAR MENSAGEM
+    private fun sendMessage(text: String) {
+        val msg = "MSG;$myName;$text"
+
+        // envia para clientes
+        connections.forEach {
+            it.send(msg)
+        }
+
+        // envia se for host
+        server?.sendToAll(msg)
+
+        // 🔥 EU MESMO VEJO MINHA MENSAGEM COMO "MINHA"
+        runOnUiThread {
+            chatAdapter.addMessage(
+                Message(myName, text, true)
+            )
+        }
+    }
+
+    // 📥 RECEBER MENSAGENS
+    private fun handleMessage(raw: String) {
+
+        val parts = raw.split(";", limit = 3)
+
+        when (parts[0]) {
+
+            "MSG" -> {
+                val user = parts.getOrNull(1) ?: "?"
+                val text = parts.getOrNull(2) ?: ""
+
+                runOnUiThread {
+                    chatAdapter.addMessage(
+                        Message(user, text, false)
+                    )
+                }
+            }
+
+            "JOIN" -> {
+                val user = parts.getOrNull(1) ?: "?"
+
+                runOnUiThread {
+                    chatAdapter.addMessage(
+                        Message("SYSTEM", "$user entrou", false)
+                    )
+                }
+            }
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        connection?.cancel()
+
+        connections.forEach { it.cancel() }
         server?.cancel()
     }
 }

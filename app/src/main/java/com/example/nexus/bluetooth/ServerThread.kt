@@ -1,18 +1,25 @@
 package com.example.nexus.bluetooth
 
-import android.bluetooth.*
-import com.example.nexus.MessageBus
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothServerSocket
 import com.example.nexus.util.Constants
+import java.util.concurrent.CopyOnWriteArrayList
 
 class ServerThread(
     private val adapter: BluetoothAdapter,
-    private val onClientConnected: (ConnectedThread) -> Unit
+    private val onEvent: (String) -> Unit,
+    private val onMessage: (String) -> Unit
 ) : Thread() {
 
-    private val serverSocket: BluetoothServerSocket =
-        adapter.listenUsingRfcommWithServiceRecord("ChatBT", Constants.APP_UUID)
+    private val MAX_CLIENTS = 7
 
-    private val clients = mutableListOf<ConnectedThread>()
+    private val serverSocket: BluetoothServerSocket =
+        adapter.listenUsingInsecureRfcommWithServiceRecord(
+            "ChatBT",
+            Constants.APP_UUID
+        )
+
+    private val clients = CopyOnWriteArrayList<ConnectedThread>()
 
     @Volatile
     private var running = true
@@ -24,36 +31,72 @@ class ServerThread(
             try {
                 val socket = serverSocket.accept()
 
+                if (clients.size >= MAX_CLIENTS) {
+                    socket.close()
+                    continue
+                }
+
                 lateinit var client: ConnectedThread
 
                 client = ConnectedThread(
                     socket,
                     onMessage = { msg ->
-                        MessageBus.send(msg)
-                        broadcast(msg, client)
+                        handle(msg, client)
                     },
-                    onError = {}
+                    onError = {
+                        clients.remove(client)
+                        client.cancel()
+                    }
                 )
 
-                client.start()
                 clients.add(client)
-                onClientConnected(client)
+                client.start()
 
-            } catch (_: Exception) {
+                onEvent("CLIENT_CONNECTED")
+
+            } catch (e: Exception) {
                 break
+            }
+        }
+    }
+    fun sendToAll(msg: String) {
+        clients.forEach { client ->
+            try {
+                client.send(msg)
+            } catch (_: Exception) {
+                clients.remove(client)
+            }
+        }
+    }
+
+    private fun handle(msg: String, sender: ConnectedThread) {
+        val parts = msg.split(";", limit = 3)
+
+        when (parts[0]) {
+
+            "JOIN" -> {
+                broadcast(msg, sender)
+                onMessage(msg)
+            }
+
+            "MSG" -> {
+                broadcast(msg, sender)
+                onMessage(msg)
+            }
+
+            "LEAVE" -> {
+                clients.remove(sender)
+                sender.cancel()
             }
         }
     }
 
     private fun broadcast(msg: String, sender: ConnectedThread) {
-        val list = clients.toList()
-
-        list.forEach { client ->
+        clients.forEach { client ->
             if (client != sender) {
                 try {
                     client.send(msg)
                 } catch (_: Exception) {
-                    client.cancel()
                     clients.remove(client)
                 }
             }
