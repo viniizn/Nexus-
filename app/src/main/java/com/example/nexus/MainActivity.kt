@@ -15,12 +15,12 @@ class MainActivity : AppCompatActivity() {
 
     private var btAdapter: BluetoothAdapter? = null
     private var server: ServerThread? = null
-    private var clientConn: ConnectedThread? = null // conexão do CLIENT com o host
+    private var clientConn: ConnectedThread? = null
 
     private val messages = mutableListOf<Message>()
     private lateinit var chatAdapter: ChatAdapter
 
-    private val myName = "${Build.MODEL}-${(Math.random() * 9000 + 1000).toInt()}"
+    private var myName = ""
     private var isHost = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,26 +29,8 @@ class MainActivity : AppCompatActivity() {
 
         requestPermissionsIfNeeded()
         setupBluetooth()
-
-        val btnHost   = findViewById<Button>(R.id.btnHost)
-        val btnClient = findViewById<Button>(R.id.btnClient)
-        val btnSend   = findViewById<Button>(R.id.btnSend)
-        val editText  = findViewById<EditText>(R.id.editMessage)
-        val recycler  = findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recyclerChat)
-
-        chatAdapter = ChatAdapter(messages)
-        recycler.layoutManager = LinearLayoutManager(this)
-        recycler.adapter = chatAdapter
-
-        btnHost.setOnClickListener { startServer() }
-        btnClient.setOnClickListener { pickDeviceAndConnect() }
-
-        btnSend.setOnClickListener {
-            val text = editText.text.toString().trim()
-            if (text.isBlank()) return@setOnClickListener
-            sendMessage(text)
-            editText.text.clear()
-        }
+        setupUI()
+        askForUsername()
     }
 
     // ── PERMISSÕES ────────────────────────────────────────────────────────────
@@ -75,6 +57,107 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Bluetooth não suportado", Toast.LENGTH_LONG).show()
             finish()
         }
+    }
+
+    // ── UI SETUP ──────────────────────────────────────────────────────────────
+
+    private fun setupUI() {
+        val btnHost   = findViewById<Button>(R.id.btnHost)
+        val btnClient = findViewById<Button>(R.id.btnClient)
+        val btnSend   = findViewById<Button>(R.id.btnSend)
+        val editText  = findViewById<EditText>(R.id.editMessage)
+        val recycler  = findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recyclerChat)
+
+        chatAdapter = ChatAdapter(messages)
+        recycler.layoutManager = LinearLayoutManager(this)
+        recycler.adapter = chatAdapter
+
+        // Desabilitados até o nome ser escolhido
+        btnHost.isEnabled = false
+        btnClient.isEnabled = false
+        btnSend.isEnabled = false
+
+        btnHost.setOnClickListener { startServer() }
+        btnClient.setOnClickListener { pickDeviceAndConnect() }
+
+        btnSend.setOnClickListener {
+            val text = editText.text.toString().trim()
+            if (text.isBlank()) return@setOnClickListener
+            sendMessage(text)
+            editText.text.clear()
+        }
+    }
+
+    // ── ESCOLHA DE NOME ───────────────────────────────────────────────────────
+
+    private fun askForUsername() {
+        val names = listOf(
+            "Astronauta", "Cometa", "Nebulosa", "Foguete",
+            "Pulsar", "Quasar", "Androide", "Satélite",
+            "Meteoro", "Eclipse", "Vórtex", "Aurora"
+        )
+
+        fun randomSuggestion() = "${names.random()}${(10..99).random()}"
+
+        var suggestion = randomSuggestion()
+
+        val input = EditText(this).apply {
+            hint = suggestion
+            setSingleLine(true)
+            setPadding(48, 24, 48, 8)
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Bem-vindo ao Nexus \uD83D\uDEF0\uFE0F")
+            .setMessage("Escolha seu nome de usuário")
+            .setView(input)
+            .setPositiveButton("Entrar", null)       // listener manual abaixo
+            .setNeutralButton("Sugerir", null)       // listener manual abaixo
+            .setNegativeButton("Usar dispositivo") { _, _ ->
+                myName = "${Build.MODEL}-${(1000..9999).random()}"
+                onUsernameSet()
+            }
+            .setCancelable(false)
+            .create()
+
+        dialog.show()
+
+        // "Sugerir" — gera novo nome sem fechar o dialog
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+            suggestion = randomSuggestion()
+            input.setText(suggestion)
+            input.setSelection(input.text.length)
+        }
+
+        // "Entrar" — valida antes de fechar
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val typed = input.text.toString().trim()
+            myName = when {
+                typed.isNotBlank() -> typed
+                else -> suggestion
+            }
+
+            if (myName.length < 2) {
+                input.error = "Nome muito curto"
+                return@setOnClickListener
+            }
+
+            if (myName.length > 20) {
+                input.error = "Máximo 20 caracteres"
+                return@setOnClickListener
+            }
+
+            dialog.dismiss()
+            onUsernameSet()
+        }
+    }
+
+    private fun onUsernameSet() {
+        findViewById<Button>(R.id.btnHost).isEnabled = true
+        findViewById<Button>(R.id.btnClient).isEnabled = true
+        findViewById<Button>(R.id.btnSend).isEnabled = true
+
+        addSystemMessage("Bem-vindo, $myName! \uD83D\uDC4B")
     }
 
     // ── HOST ──────────────────────────────────────────────────────────────────
@@ -218,7 +301,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        clientConn?.send("LEAVE;$myName")
+        if (myName.isNotBlank()) {
+            clientConn?.send("LEAVE;$myName")
+        }
         clientConn?.cancel()
         server?.cancel()
     }
