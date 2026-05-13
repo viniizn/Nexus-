@@ -1,82 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F172A">
+    android:background="@color/bg_dark">
 
-    <!-- HEADER (nome do chat) -->
-    <TextView
-        android:id="@+id/tvDeviceName"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Chat Geral"
-        android:textColor="#FFFFFF"
-        android:textSize="20sp"
-        android:textStyle="bold"
-        android:padding="16dp"
-        android:background="#1E293B"/>
-
-    <!-- BOTÕES -->
+    <!-- HEADER -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="8dp">
+        android:orientation="vertical"
+        android:background="@color/card_bg"
+        android:paddingTop="48dp"
+        android:paddingBottom="0dp">
 
-        <Button
-            android:id="@+id/btnHost"
-            android:layout_width="0dp"
-            android:layout_weight="1"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="HOST"
-            android:backgroundTint="#3B82F6"
-            android:textColor="#FFFFFF"/>
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingLeft="20dp"
+            android:paddingRight="20dp"
+            android:paddingBottom="12dp">
 
-        <Button
-            android:id="@+id/btnClient"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:text="CLIENT"
-            android:layout_marginStart="8dp"
-            android:backgroundTint="#10B981"
-            android:textColor="#FFFFFF"/>
+            <!-- Ícone do app -->
+            <LinearLayout
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:gravity="center"
+                android:background="@drawable/bg_logo_gradient"
+                android:layout_marginEnd="12dp">
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_nexus"
+                    android:tint="#FFFFFF"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Nexus"
+                    android:textColor="@color/text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.02"/>
+
+                <TextView
+                    android:id="@+id/tvStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Desconectado"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"/>
+            </LinearLayout>
+
+            <!-- Botões HOST / CLIENT -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHost"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:text="Host"
+                android:textSize="12sp"
+                android:textColor="#FFFFFF"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                app:backgroundTint="@color/accent_purple"
+                app:cornerRadius="99dp"
+                android:layout_marginEnd="8dp"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnClient"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:text="Entrar"
+                android:textSize="12sp"
+                android:textColor="@color/text_primary"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                app:backgroundTint="@color/input_bg"
+                app:strokeColor="@color/input_stroke"
+                app:strokeWidth="1dp"
+                app:cornerRadius="99dp"/>
+
+        </LinearLayout>
+
+        <!-- Linha divisória sutil -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/divider"/>
+
     </LinearLayout>
 
-    <!-- CHAT -->
+    <!-- LISTA DE MENSAGENS -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerChat"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:padding="8dp"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="8dp"
         android:clipToPadding="false"/>
 
-    <!-- INPUT -->
+    <!-- INPUT BAR -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="8dp"
-        android:background="#1E293B">
+        android:orientation="vertical"
+        android:background="@color/card_bg">
 
-        <EditText
-            android:id="@+id/editMessage"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:hint="Mensagem..."
-            android:textColor="#FFFFFF"
-            android:textColorHint="#94A3B8"
-            android:background="@android:color/transparent"/>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/divider"/>
 
-        <Button
-            android:id="@+id/btnSend"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Enviar"
-            android:backgroundTint="#3B82F6"
-            android:textColor="#FFFFFF"/>
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp">
+
+            <!-- Campo de texto -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="44dp"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_input_field"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp">
+
+                <EditText
+                    android:id="@+id/editMessage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Mensagem..."
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_hint"
+                    android:textSize="14sp"
+                    android:background="@null"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:maxLines="4"
+                    android:imeOptions="actionSend"/>
+            </LinearLayout>
+
+            <!-- Botão enviar -->
+            <LinearLayout
+                android:id="@+id/btnSend"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:gravity="center"
+                android:background="@drawable/bg_send_button"
+                android:layout_marginStart="10dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_send"
+                    android:tint="#FFFFFF"/>
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Safe area bottom -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="8dp"/>
+
     </LinearLayout>
 
 </LinearLayout>
