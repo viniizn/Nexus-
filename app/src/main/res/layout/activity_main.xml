@@ -6,7 +6,6 @@
     android:layout_height="match_parent"
     android:background="@color/bg_dark">
 
-    <!-- HEADER -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -24,7 +23,6 @@
             android:paddingRight="20dp"
             android:paddingBottom="12dp">
 
-            <!-- Ícone do app -->
             <LinearLayout
                 android:layout_width="36dp"
                 android:layout_height="36dp"
@@ -62,7 +60,6 @@
                     android:textSize="12sp"/>
             </LinearLayout>
 
-            <!-- Botões HOST / CLIENT -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnHost"
                 android:layout_width="wrap_content"
@@ -92,7 +89,6 @@
 
         </LinearLayout>
 
-        <!-- Linha divisória sutil -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
@@ -100,7 +96,6 @@
 
     </LinearLayout>
 
-    <!-- LISTA DE MENSAGENS -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerChat"
         android:layout_width="match_parent"
@@ -111,8 +106,8 @@
         android:paddingBottom="8dp"
         android:clipToPadding="false"/>
 
-    <!-- INPUT BAR -->
     <LinearLayout
+        android:id="@+id/inputBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -133,7 +128,6 @@
             android:paddingTop="10dp"
             android:paddingBottom="10dp">
 
-            <!-- Campo de texto -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_weight="1"
@@ -157,7 +151,6 @@
                     android:imeOptions="actionSend"/>
             </LinearLayout>
 
-            <!-- Botão enviar -->
             <LinearLayout
                 android:id="@+id/btnSend"
                 android:layout_width="44dp"
@@ -175,7 +168,6 @@
 
         </LinearLayout>
 
-        <!-- Safe area bottom -->
         <View
             android:layout_width="match_parent"
             android:layout_height="8dp"/>

@@ -8,6 +8,10 @@ import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.nexus.bluetooth.*
 
@@ -20,7 +24,6 @@ class MainActivity : AppCompatActivity() {
     private val messages = mutableListOf<Message>()
     private lateinit var chatAdapter: ChatAdapter
 
-    // Lê o nome salvo pela WelcomeActivity
     private val myName: String by lazy {
         getSharedPreferences("nexus_prefs", MODE_PRIVATE)
             .getString("username", "${Build.MODEL}-${(1000..9999).random()}")!!
@@ -35,6 +38,20 @@ class MainActivity : AppCompatActivity() {
         window.navigationBarColor = android.graphics.Color.parseColor("#0A0A0F")
 
         setContentView(R.layout.activity_main)
+
+        // ── INSETS ──
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        val inputBar = findViewById<LinearLayout>(R.id.inputBar)
+
+        ViewCompat.setOnApplyWindowInsetsListener(inputBar) { view, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val bottom = maxOf(nav.bottom, ime.bottom)
+            view.updatePadding(bottom = bottom)
+            insets
+        }
+        // ────────────
 
         requestPermissionsIfNeeded()
         setupBluetooth()
@@ -74,7 +91,7 @@ class MainActivity : AppCompatActivity() {
     private fun setupUI() {
         val btnHost   = findViewById<Button>(R.id.btnHost)
         val btnClient = findViewById<Button>(R.id.btnClient)
-        val btnSend   = findViewById<android.widget.LinearLayout>(R.id.btnSend)
+        val btnSend   = findViewById<LinearLayout>(R.id.btnSend)
         val editText  = findViewById<EditText>(R.id.editMessage)
         val recycler  = findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recyclerChat)
 
@@ -146,13 +163,23 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val names = bonded.map { "${it.name} (${it.address})" }.toTypedArray()
+        val view = layoutInflater.inflate(R.layout.dialog_device_list, null)
+        val recycler = view.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recyclerDevices)
 
-        AlertDialog.Builder(this)
-            .setTitle("Conectar a qual dispositivo?")
-            .setItems(names) { _, index -> connectToDevice(bonded[index]) }
+        val dialog = AlertDialog.Builder(this)
+            .setView(view)
             .setNegativeButton("Cancelar", null)
-            .show()
+            .create()
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        recycler.layoutManager = LinearLayoutManager(this)
+        recycler.adapter = DeviceAdapter(bonded) { device ->
+            dialog.dismiss()
+            connectToDevice(device)
+        }
+
+        dialog.show()
     }
 
     private fun connectToDevice(device: BluetoothDevice) {
